@@ -1,0 +1,156 @@
+========================================
+实验结果记录
+项目: poly-ppo-babyai
+环境: BabyAI-PickupLoc-v0
+========================================
+
+========================================
+一、算法对比汇总（最终结果）
+========================================
+
+┌──────────────┬──────────┬────────────────────────┐
+│     算法     │  成功率  │        模型文件        │
+├──────────────┼──────────┼────────────────────────┤
+│ 预训练 (BC)  │   15%   │ pretrained.pt          │
+│ REINFORCE    │   14%   │ reinforce_rlft.pt      │
+│ PPO          │  15-20% │ ppo_rlft.pt            │
+│ Poly-PPO     │  15-20% │ poly_ppo_rlft.pt       │
+└──────────────┴──────────┴────────────────────────┘
+
+结论：四个算法成功率相近，核心瓶颈不在算法本身，
+      而是预训练模型太弱，缺乏足够的成功经验供任何 RLFT 算法发挥作用。
+
+========================================
+二、各阶段详细记录
+========================================
+
+----------------------------------------
+阶段 1：行为克隆预训练（pretrain.py）
+----------------------------------------
+数据集 : minigrid/BabyAI-PickupLoc/optimal-v0（1000条轨迹）
+样本数 : 训练 5020 / 验证 1190
+轮数   : 50 epochs
+最佳   : val acc = 0.734（Epoch 14）
+模型   : pretrained.pt
+
+训练曲线（节选关键轮次）:
+  Epoch  1  | loss: 1.1556 | train: 0.558 | val: 0.655
+  Epoch  5  | loss: 0.6427 | train: 0.739 | val: 0.727
+  Epoch 14  | loss: 0.4777 | train: 0.793 | val: 0.734  ← 最佳
+  Epoch 20  | loss: 0.3547 | train: 0.847 | val: 0.690
+  Epoch 30  | loss: 0.1606 | train: 0.938 | val: 0.718
+  Epoch 40  | loss: 0.0783 | train: 0.975 | val: 0.698
+  Epoch 50  | loss: 0.0502 | train: 0.984 | val: 0.702
+
+完整日志:
+  Epoch   1 | loss: 1.1556 | train acc: 0.558 | val acc: 0.655
+  Epoch   2 | loss: 0.7672 | train acc: 0.695 | val acc: 0.691
+  Epoch   3 | loss: 0.6950 | train acc: 0.714 | val acc: 0.690
+  Epoch   4 | loss: 0.6604 | train acc: 0.733 | val acc: 0.721
+  Epoch   5 | loss: 0.6427 | train acc: 0.739 | val acc: 0.727
+  Epoch   6 | loss: 0.6331 | train acc: 0.743 | val acc: 0.719
+  Epoch   7 | loss: 0.6134 | train acc: 0.740 | val acc: 0.715
+  Epoch   8 | loss: 0.6078 | train acc: 0.748 | val acc: 0.713
+  Epoch   9 | loss: 0.5820 | train acc: 0.755 | val acc: 0.725
+  Epoch  10 | loss: 0.5652 | train acc: 0.764 | val acc: 0.721
+  Epoch  11 | loss: 0.5455 | train acc: 0.765 | val acc: 0.714
+  Epoch  12 | loss: 0.5238 | train acc: 0.776 | val acc: 0.724
+  Epoch  13 | loss: 0.5022 | train acc: 0.785 | val acc: 0.709
+  Epoch  14 | loss: 0.4777 | train acc: 0.793 | val acc: 0.734  ← 最佳
+  Epoch  15 | loss: 0.4579 | train acc: 0.805 | val acc: 0.706
+  Epoch  16 | loss: 0.4353 | train acc: 0.816 | val acc: 0.702
+  Epoch  17 | loss: 0.4256 | train acc: 0.815 | val acc: 0.702
+  Epoch  18 | loss: 0.3997 | train acc: 0.827 | val acc: 0.707
+  Epoch  19 | loss: 0.3691 | train acc: 0.841 | val acc: 0.708
+  Epoch  20 | loss: 0.3547 | train acc: 0.847 | val acc: 0.690
+  Epoch  21 | loss: 0.3275 | train acc: 0.860 | val acc: 0.699
+  Epoch  22 | loss: 0.3053 | train acc: 0.873 | val acc: 0.691
+  Epoch  23 | loss: 0.2814 | train acc: 0.882 | val acc: 0.705
+  Epoch  24 | loss: 0.2660 | train acc: 0.886 | val acc: 0.715
+  Epoch  25 | loss: 0.2465 | train acc: 0.899 | val acc: 0.728
+  Epoch  26 | loss: 0.2250 | train acc: 0.910 | val acc: 0.729
+  Epoch  27 | loss: 0.2051 | train acc: 0.918 | val acc: 0.692
+  Epoch  28 | loss: 0.1901 | train acc: 0.924 | val acc: 0.698
+  Epoch  29 | loss: 0.1758 | train acc: 0.935 | val acc: 0.699
+  Epoch  30 | loss: 0.1606 | train acc: 0.938 | val acc: 0.718
+  Epoch  31 | loss: 0.1444 | train acc: 0.948 | val acc: 0.708
+  Epoch  32 | loss: 0.1381 | train acc: 0.949 | val acc: 0.702
+  Epoch  33 | loss: 0.1214 | train acc: 0.954 | val acc: 0.713
+  Epoch  34 | loss: 0.1128 | train acc: 0.959 | val acc: 0.717
+  Epoch  35 | loss: 0.1013 | train acc: 0.965 | val acc: 0.682
+  Epoch  36 | loss: 0.0924 | train acc: 0.970 | val acc: 0.715
+  Epoch  37 | loss: 0.0863 | train acc: 0.971 | val acc: 0.695
+  Epoch  38 | loss: 0.0836 | train acc: 0.972 | val acc: 0.695
+  Epoch  39 | loss: 0.0765 | train acc: 0.974 | val acc: 0.721
+  Epoch  40 | loss: 0.0783 | train acc: 0.975 | val acc: 0.698
+  Epoch  41 | loss: 0.0743 | train acc: 0.975 | val acc: 0.701
+  Epoch  42 | loss: 0.0647 | train acc: 0.983 | val acc: 0.704
+  Epoch  43 | loss: 0.0576 | train acc: 0.982 | val acc: 0.713
+  Epoch  44 | loss: 0.0614 | train acc: 0.982 | val acc: 0.707
+  Epoch  45 | loss: 0.0543 | train acc: 0.984 | val acc: 0.706
+  Epoch  46 | loss: 0.0563 | train acc: 0.983 | val acc: 0.703
+  Epoch  47 | loss: 0.0504 | train acc: 0.986 | val acc: 0.715
+  Epoch  48 | loss: 0.0525 | train acc: 0.986 | val acc: 0.709
+  Epoch  49 | loss: 0.0465 | train acc: 0.986 | val acc: 0.716
+  Epoch  50 | loss: 0.0502 | train acc: 0.984 | val acc: 0.702
+
+----------------------------------------
+阶段 2：预训练模型环境评估（eval_pretrained.py）
+----------------------------------------
+episodes: 100 | success rate: 15.0% | avg reward: 0.146
+
+----------------------------------------
+阶段 3：REINFORCE RLFT（reinforce.py）
+----------------------------------------
+初始化 : 从 pretrained.pt 加载
+迭代数 : 1000
+模型   : reinforce_rlft.pt
+
+  Iter  100 | success: 14.0% | reward: 0.136
+  Iter  200 | success: 14.0% | reward: 0.136
+  Iter  300 | success: 14.0% | reward: 0.136
+  Iter  400 | success: 14.0% | reward: 0.136
+  Iter  500 | success: 14.0% | reward: 0.136
+  Iter  600 | success: 14.0% | reward: 0.136
+  Iter  700 | success: 14.0% | reward: 0.136
+  Iter  800 | success: 14.0% | reward: 0.136
+  Iter  900 | success: 14.0% | reward: 0.136
+  Iter 1000 | success: 14.0% | reward: 0.136
+
+----------------------------------------
+阶段 4：PPO RLFT（ppo.py）
+----------------------------------------
+模型   : ppo_rlft.pt
+
+权重统计:
+  cnn.0.weight : shape=[16, 3, 2, 2],   mean= 0.0110, std=0.3716
+  cnn.0.bias   : shape=[16],             mean= 0.0139, std=0.0397
+  cnn.2.weight : shape=[32, 16, 2, 2],  mean= 0.0057, std=0.1986
+  cnn.2.bias   : shape=[32],             mean= 0.0062, std=0.0338
+  cnn.4.weight : shape=[64, 32, 2, 2],  mean=-0.0017, std=0.1444
+  cnn.4.bias   : shape=[64],             mean=-0.0038, std=0.0270
+  word_embed   : shape=[100, 32],        mean= 0.0233, std=0.9932
+  gru.w_ih     : shape=[384, 32],        mean= 0.0017, std=0.0831
+  gru.w_hh     : shape=[384, 128],       mean= 0.0005, std=0.0792
+  fc.weight    : shape=[128, 1153],      mean= 0.0013, std=0.0622
+  actor.weight : shape=[7, 128],         mean=-0.0190, std=0.0556
+  critic.weight: shape=[1, 128],         mean= 0.0035, std=0.0872
+
+----------------------------------------
+阶段 5：Poly-PPO RLFT（poly_ppo.py，VINE sampling N=8）
+----------------------------------------
+初始化 : 从 pretrained.pt 加载
+迭代数 : 2000
+模型   : poly_ppo_rlft.pt
+备注   : VINE sampling 每次迭代重放 N=8 条轨迹
+
+  Iter  200 | success: 19%
+  Iter  400 | success: 19%
+  Iter  600 | success: 19%
+  Iter  800 | success: 17%
+  Iter 1000 | success: 18%
+  Iter 1200 | success: 20%
+  Iter 1400 | success: 19%
+  Iter 1600 | success: 16%
+  Iter 1800 | success: 16%
+  Iter 2000 | success: 17%
